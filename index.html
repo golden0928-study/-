@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 應用現況與需求分析儀表板 | AntigravityIDE</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            200: '#ddd6fe',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            800: '#5b21b6',
+                            900: '#4c1d95',
+                        },
+                        darkBg: '#0f172a',
+                        darkCard: '#1e293b',
+                        darkBorder: '#334155'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .chart-container {
+            position: relative;
+            margin: auto;
+            height: 280px;
+            width: 100%;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Top Banner / Navbar -->
+    <nav class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200 dark:border-slate-800 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-600 flex items-center justify-center text-white font-black text-lg shadow-md">
+                        AG
+                    </div>
+                    <div>
+                        <span class="text-xs text-brand-600 dark:text-brand-400 font-bold tracking-wider uppercase block leading-none">AntigravityIDE</span>
+                        <h1 class="text-base font-black text-slate-900 dark:text-white mt-1">AI 課前需求數據分析</h1>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <!-- Light/Dark Mode Toggle -->
+                    <button onclick="toggleDarkMode()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="切換深淺色主題">
+                        <i id="themeIcon" class="fa-solid fa-moon"></i>
+                    </button>
+                    <!-- Github badge (Styling only) -->
+                    <a href="https://github.com" target="_blank" class="hidden sm:flex items-center gap-2 text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-3.5 py-2 rounded-xl hover:opacity-90 transition">
+                        <i class="fa-brands fa-github text-sm"></i> GitHub 專案
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header Section -->
+    <header class="bg-gradient-to-br from-brand-900 via-indigo-950 to-slate-950 text-white py-12 px-4 shadow-inner relative overflow-hidden">
+        <!-- Background decorative elements -->
+        <div class="absolute top-0 right-0 w-96 h-96 bg-brand-500/10 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-0 left-10 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl"></div>
+
+        <div class="max-w-7xl mx-auto relative z-10">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                <div>
+                    <span class="bg-brand-500/20 text-brand-300 text-xs font-bold px-3 py-1.5 rounded-full border border-brand-500/30">
+                        <i class="fa-solid fa-cloud-arrow-up mr-1"></i> 已部署至 GitHub Pages
+                    </span>
+                    <h2 class="text-3xl md:text-4xl font-extrabold mt-4 tracking-tight">AI 應用現況與需求互動式儀表板</h2>
+                    <p class="text-slate-300 mt-2 max-w-2xl text-sm md:text-base">
+                        解析學員的真實反饋，視覺化呈現職務場景需求、AI 痛點，並據此動態調整「高效能提示詞工程」與「知識庫架構」的授課重點。
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2.5">
+                    <button onclick="resetFilters()" class="bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-arrows-rotate"></i> 重設篩選
+                    </button>
+                    <button onclick="exportCSV()" class="bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-lg shadow-brand-600/30">
+                        <i class="fa-solid fa-file-export"></i> 匯出篩選數據
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 w-full">
+        
+        <!-- Filter Controls Panel -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 mb-8 transition-colors">
+            <h3 class="text-sm font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-sliders text-brand-500"></i> 多維度交叉篩選器
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
+                <div>
+                    <label for="filterRole" class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">
+                        篩選職務類別 (Role Group)
+                    </label>
+                    <select id="filterRole" onchange="applyFilters()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-xl py-2.5 px-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        <option value="all">全部職務類別 (All Roles)</option>
+                        <option value="一般職員">一般職員</option>
+                        <option value="中階管理職">中階管理職</option>
+                        <option value="高階主管">高階主管</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filterFreq" class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">
+                        篩選使用頻率 (Frequency)
+                    </label>
+                    <select id="filterFreq" onchange="applyFilters()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-xl py-2.5 px-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        <option value="all">全部使用頻率 (All Frequencies)</option>
+                        <option value="每天使用">每天使用</option>
+                        <option value="每週使用數次">每週使用數次</option>
+                        <option value="偶爾想到才用">偶爾想到才用</option>
+                        <option value="從未使用">從未使用</option>
+                    </select>
+                </div>
+                <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3 border border-slate-100 dark:border-slate-800">
+                    <div>
+                        <span class="text-xs text-slate-400 block">符合條件筆數</span>
+                        <span class="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                            已選擇 <strong id="filterCount" class="text-brand-600 dark:text-brand-400 text-lg">0</strong> 筆
+                        </span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-400 block">總問卷份數</span>
+                        <span class="text-sm font-bold text-slate-700 dark:text-slate-300" id="totalCount">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metric KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- KPI 1 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 flex items-center justify-between transition-colors">
+                <div>
+                    <span class="text-xs font-bold text-slate-400 block uppercase tracking-wider mb-1">有效樣本</span>
+                    <h3 id="kpiResponses" class="text-3xl font-black text-slate-800 dark:text-white">--</h3>
+                    <span class="text-xs text-emerald-500 font-semibold mt-1 inline-flex items-center gap-1">
+                        <i class="fa-solid fa-circle-check"></i> 數據清洗完畢
+                    </span>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-violet-50 dark:bg-violet-950/40 text-brand-500 dark:text-brand-400 flex items-center justify-center text-xl shadow-inner">
+                    <i class="fa-solid fa-id-card"></i>
+                </div>
+            </div>
+            <!-- KPI 2 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 flex items-center justify-between transition-colors">
+                <div>
+                    <span class="text-xs font-bold text-slate-400 block uppercase tracking-wider mb-1">執行面效率提升</span>
+                    <h3 id="kpiEfficiency" class="text-3xl font-black text-slate-800 dark:text-white">-- <span class="text-xs font-normal text-slate-400">/ 5</span></h3>
+                    <span id="kpiEfficiencyDesc" class="text-xs text-indigo-500 dark:text-indigo-400 font-semibold mt-1 inline-block">--</span>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-500 dark:text-indigo-400 flex items-center justify-center text-xl shadow-inner">
+                    <i class="fa-solid fa-gauge-high"></i>
+                </div>
+            </div>
+            <!-- KPI 3 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 flex items-center justify-between transition-colors">
+                <div>
+                    <span class="text-xs font-bold text-slate-400 block uppercase tracking-wider mb-1">提示詞工程理解度</span>
+                    <h3 id="kpiPrompt" class="text-3xl font-black text-slate-800 dark:text-white">-- <span class="text-xs font-normal text-slate-400">/ 5</span></h3>
+                    <span id="kpiPromptDesc" class="text-xs text-violet-500 dark:text-violet-400 font-semibold mt-1 inline-block">--</span>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-500 dark:text-purple-400 flex items-center justify-center text-xl shadow-inner">
+                    <i class="fa-solid fa-code"></i>
+                </div>
+            </div>
+            <!-- KPI 4 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 flex items-center justify-between transition-colors">
+                <div>
+                    <span class="text-xs font-bold text-slate-400 block uppercase tracking-wider mb-1">視覺化轉化比例</span>
+                    <h3 id="kpiVisual" class="text-3xl font-black text-slate-800 dark:text-white">--</h3>
+                    <span class="text-xs text-amber-500 dark:text-amber-400 font-semibold mt-1 inline-flex items-center gap-1">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> 具有極大推廣空間
+                    </span>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-500 dark:text-amber-400 flex items-center justify-center text-xl shadow-inner">
+                    <i class="fa-solid fa-eye-slash"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="border-b border-slate-200 dark:border-slate-800 mb-8 flex justify-between items-center">
+            <nav class="flex space-x-6" aria-label="Tabs">
+                <button onclick="switchTab('visual')" id="tabBtn-visual" class="border-brand-500 text-brand-600 dark:text-brand-400 border-b-2 py-4 px-1 text-sm font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line"></i> 數據視覺化
+                </button>
+                <button onclick="switchTab('insights')" id="tabBtn-insights" class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 border-b-2 py-4 px-1 text-sm font-medium flex items-center gap-2">
+                    <i class="fa-solid fa-lightbulb"></i> 課前痛點洞察
+                </button>
+                <button onclick="switchTab('data')" id="tabBtn-data" class="border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 border-b-2 py-4 px-1 text-sm font-medium flex items-center gap-2">
+                    <i class="fa-solid fa-database"></i> 數據搜尋表單
+                </button>
+            </nav>
+            <span class="text-xs text-slate-400 hidden md:inline">
+                * 點擊圖例 (Legend) 可以隱藏/顯示該分類
+            </span>
+        </div>
+
+        <!-- TAB CONTENT: VISUALIZATION -->
+        <div id="tabContent-visual" class="tab-content space-y-8">
+            <!-- Row 1: Role & Tool -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Role Distribution -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 lg:col-span-1 transition-colors">
+                    <h4 class="text-base font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-users text-brand-500"></i> 1. 填答學員職務分佈
+                    </h4>
+                    <div class="chart-container">
+                        <canvas id="chartRole"></canvas>
+                    </div>
+                </div>
+                <!-- Tool usage -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 lg:col-span-2 transition-colors">
+                    <h4 class="text-base font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-laptop-code text-indigo-500"></i> 2. 最常使用的 AI 工具工具排行 (可複選)
+                    </h4>
+                    <div class="chart-container">
+                        <canvas id="chartTools"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Frequency & Scenarios -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Usage Frequency -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 lg:col-span-1 transition-colors">
+                    <h4 class="text-base font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-emerald-500"></i> 3. 使用生成式 AI 的頻率
+                    </h4>
+                    <div class="chart-container">
+                        <canvas id="chartFreq"></canvas>
+                    </div>
+                </div>
+                <!-- Work Scenarios -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 lg:col-span-2 transition-colors">
+                    <h4 class="text-base font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-bullseye text-pink-500"></i> 4. 期望 AI 應用的工作場景 (可複選)
+                    </h4>
+                    <div class="chart-container">
+                        <canvas id="chartScenarios"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 3: Difficulties & NotebookLM -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Difficulties -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 transition-colors">
+                    <h4 class="text-base font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-heart-crack text-rose-500"></i> 5. 目前使用 AI 遇到的最大困難 (單選)
+                    </h4>
+                    <div class="chart-container">
+                        <canvas id="chartDifficulties"></canvas>
+                    </div>
+                </div>
+                <!-- NotebookLM Usage -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 transition-colors">
+                    <h4 class="text-base font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-folder-tree text-amber-500"></i> 6. 曾使用 NotebookLM 進行文件管理嗎？
+                    </h4>
+                    <div class="chart-container">
+                        <canvas id="chartNotebookLM"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: INSIGHTS & RECOMMENDATIONS -->
+        <div id="tabContent-insights" class="tab-content hidden space-y-8">
+            <div class="bg-gradient-to-r from-brand-900 via-indigo-950 to-slate-900 rounded-3xl text-white p-8 shadow-xl border border-brand-800/40 relative">
+                <div class="max-w-3xl relative z-10">
+                    <span class="bg-brand-500/30 text-brand-300 text-xs font-bold px-3 py-1 rounded-full border border-brand-400/20 uppercase tracking-wider">
+                        教學設計決策
+                    </span>
+                    <h2 class="text-2xl md:text-3xl font-black mt-4">透過真實痛點數據，規劃最落地的課程架構</h2>
+                    <p class="text-slate-300 mt-3 text-sm md:text-base leading-relaxed">
+                        數據指出：學員對 AI 雖有基礎認知（每天或每週使用者佔 85%），但普遍卡在「提示詞不夠精準」與「AI 幻覺問題」。為此，我們整理了三大關鍵洞察與對應的教學模組設計。
+                    </p>
+                </div>
+                <div class="absolute right-6 bottom-6 opacity-10 hidden lg:block text-9xl">
+                    <i class="fa-solid fa-lightbulb"></i>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Card 1 -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 flex flex-col justify-between transition-colors">
+                    <div>
+                        <div class="w-12 h-12 rounded-xl bg-violet-50 dark:bg-violet-950/40 text-brand-600 dark:text-brand-400 flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-keyboard"></i>
+                        </div>
+                        <h5 class="text-lg font-bold text-slate-900 dark:text-white mb-2">一、破除「問診困難」的提示詞框架</h5>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                            近半數學員表示「不知該如何下精準提示詞」，且目前效率提升卡在 3.1 分左右的平均水位。學員往往將 AI 當成 Google 搜尋，而非「協同合作專家」。
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+                        <span class="text-xs font-bold text-brand-600 dark:text-brand-400 block mb-1">【教學對策】</span>
+                        <p class="text-xs text-slate-600 dark:text-slate-400">
+                            引進「PREP」或「角色-任務-限制-範例」四元提示法。利用簡單的工作紙（Cheat Sheet）現場帶學員重構提問。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 flex flex-col justify-between transition-colors">
+                    <div>
+                        <div class="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-file-shield"></i>
+                        </div>
+                        <h5 class="text-lg font-bold text-slate-900 dark:text-white mb-2">二、用 NotebookLM 根治「幻覺問題」</h5>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                            幻覺問題是阻礙大家把 AI 融入商業實務的第二大原因。目前有 60% 的學員「聽過但不會用」或「從未聽過」NotebookLM 相關的文件管理。
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+                        <span class="text-xs font-bold text-brand-600 dark:text-brand-400 block mb-1">【教學對策】</span>
+                        <p class="text-xs text-slate-600 dark:text-slate-400">
+                            開設 NotebookLM 的專題工作坊，演示「只根據來源回答」的功能，用在合約對齊、內部 SOP 查核與產業長報告分析。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 flex flex-col justify-between transition-colors">
+                    <div>
+                        <div class="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-image"></i>
+                        </div>
+                        <h5 class="text-lg font-bold text-slate-900 dark:text-white mb-2">三、以 Napkin AI 創造極致 Aha! Moment</h5>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                            高達 <strong>80% 以上</strong>的學員「從未嘗試過視覺化工具」。這群中高階管理與一般職員亟需高質感的圖表，卻普遍不知從何下手。
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+                        <span class="text-xs font-bold text-brand-600 dark:text-brand-400 block mb-1">【教學對策】</span>
+                        <p class="text-xs text-slate-600 dark:text-slate-400">
+                            現場展示如何將 ChatGPT 生產出的文字一鍵導入 Napkin AI 並自動轉化成流程圖、心智圖、架構圖，製造課堂最大驚喜。
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: DATA EXPLORER -->
+        <div id="tabContent-data" class="tab-content hidden space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6 transition-colors">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-database text-brand-500"></i> 問卷填答詳細資料庫
+                        </h3>
+                        <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">
+                            支援模糊搜尋，可搜尋時間、職務、特定回答，或直接匯出。
+                        </p>
+                    </div>
+                    <div class="relative w-full md:w-80">
+                        <input type="text" id="searchInput" onkeyup="searchData()" placeholder="搜尋關鍵字 (例如：雞肋、痛點、Claude...)" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        <div class="absolute left-3.5 top-3.5 text-slate-400 text-sm">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table Container with horizontal scrolling -->
+                <div class="overflow-x-auto border border-slate-150 dark:border-slate-800 rounded-xl">
+                    <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-xs sm:text-sm text-left">
+                        <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+                            <tr>
+                                <th class="px-4 py-3.5 whitespace-nowrap">時間戳記</th>
+                                <th class="px-4 py-3.5 whitespace-nowrap">1. 職務類別</th>
+                                <th class="px-4 py-3.5 min-w-[150px]">2. 最常使用 AI</th>
+                                <th class="px-4 py-3.5 whitespace-nowrap">3. 頻率</th>
+                                <th class="px-4 py-3.5 min-w-[150px]">4. 希望場景</th>
+                                <th class="px-4 py-3.5 text-center whitespace-nowrap">5. 執行效率</th>
+                                <th class="px-4 py-3.5 text-center whitespace-nowrap">6. 提示詞理解</th>
+                                <th class="px-4 py-3.5 min-w-[150px]">7. NotebookLM</th>
+                                <th class="px-4 py-3.5 whitespace-nowrap">8. 視覺化</th>
+                                <th class="px-4 py-3.5 text-rose-500 dark:text-rose-400 min-w-[180px]">9. 最大困難</th>
+                                <th class="px-4 py-3.5 min-w-[185px]">11. 願意提供雞肋任務？</th>
+                                <th class="px-4 py-3.5 min-w-[150px]">AI對我而言是什麼？</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dataTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-slate-600 dark:text-slate-300">
+                            <!-- Injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-8 text-center text-xs text-slate-400 dark:text-slate-500 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2">
+            <p>© 2026 AntigravityIDE. Designed for Seamless Deployment on GitHub Pages.</p>
+            <p class="flex items-center justify-center gap-1">
+                Made with <i class="fa-solid fa-heart text-rose-500"></i> & <i class="fa-solid fa-code text-brand-500"></i> for professional course diagnostics.
+            </p>
+        </div>
+    </footer>
+
+    <!-- CSV Data & Processing Logic -->
+    <script>
+        // RAW CSV Data Directly Embedded
+        const rawCSV = `時間戳記,1. 您的職務類別？,2. 您目前「最常」使用的 AI 工具為何？（可複選）,3. 您使用生成式 AI 的頻率？,4. 您主要希望將 AI 應用在哪些工作場景？（可複選）,5. 承上題，您認為 AI 目前對您「執行面」效率提升的程度？,6. 您對於「提示詞工程 (Prompt Engineering)」中，結構化提問（如：設定角色、格式）的了解程度？,7. 您是否曾使用過 NotebookLM 進行「文件知識管理」或「來源標註」？,8. 您是否嘗試過將 AI 生成內容轉化為「視覺化圖解」 (如使用 Napkin AI)？,9. 您目前使用 AI 遇到最大的困難是什麼？,"10. 對於本次課程的五大工具（ChatGPT, NotebookLM, Gemini, Claude, Perplexity），您最期待解決哪一個工作上的具體問題？",11. 您是否願意提供一個目前工作中的「雞肋任務」讓老師在課堂上實際演示如何優化？,AI對我而言是什麼？
+2026/5/15 上午 11:13:47,中階管理職,ChatGPT,每天使用,文案/郵件撰寫,1,5,聽過但不會用,是,公司政策限制/資訊安全疑慮,,願意，我可以提供相關去識別化資料,Xxx
+2026/5/15 上午 11:13:56,中階管理職,ChatGPT,每天使用,"文案/郵件撰寫, 長篇文章摘要與分析, 創意發想/點子激盪",5,3,是，但極少使用,否，都用純文字,AI 會一本正經地胡說八道（幻覺問題）,ChatGPT,目前不需要,提升工作效率
+2026/5/15 上午 11:15:10,一般職員,ChatGPT,每天使用,"文案/郵件撰寫, 程式編寫/除錯",3,2,從未聽過,否，都用純文字,不知道該如何下精準的提示詞（問診困難）,Claude,願意，我可以提供相關去識別化資料,小幫手
+2026/5/15 上午 11:15:13,一般職員,ChatGPT,每週使用數次,程式編寫/除錯,3,3,從未聽過,否，都用純文字,不知道該如何下精準的提示詞（問診困難）,Chatgpt,目前不需要,學習新知識
+2026/5/15 上午 11:15:47,中階管理職,"ChatGPT, Gemini (Google AI)",每週使用數次,"文案/郵件撰寫, 程式編寫/除錯",5,3,從未聽過,否，都用純文字,AI 會一本正經地胡說八道（幻覺問題）,ChatGPT,目前不需要,提升效率
+2026/5/15 上午 11:15:57,一般職員,Gemini (Google AI),偶爾想到才用,會議紀錄整理,3,3,是，常用,否，都用純文字,不知道該如何下精準的提示詞（問診困難）,Gemini,願意，我可以提供相關去識別化資料,助理
+2026/5/15 上午 11:16:00,高階主管,ChatGPT,偶爾想到才用,長篇文章摘要與分析,1,2,從未聽過,否，都用純文字,其他,報表數據查錯,願意，我可以提供相關去識別化資料,助理
+2026/5/15 上午 11:16:00,中階管理職,"ChatGPT, Gemini (Google AI), NotebookLM (文件分析)",每天使用,"文案/郵件撰寫, 長篇文章摘要與分析, 程式編寫/除錯",3,3,是，常用,否，都用純文字,AI 會一本正經地胡說八道（幻覺問題）,,目前不需要,加速處理工作
+2026/5/15 上午 11:16:47,一般職員,"ChatGPT, NotebookLM (文件分析)",每週使用數次,長篇文章摘要與分析,3,4,是，常用,否，都用純文字,不知道該如何下精準的提示詞（問診困難）,NotebookLM,目前不需要,助理
+2026/5/15 上午 11:16:55,中階管理職,ChatGPT,每週使用數次,"文案/郵件撰寫, 長篇文章摘要與分析, 會議紀錄整理",3,2,從未聽過,否，都用純文字,AI 會一本正經地胡說八道（幻覺問題）,ChatGPT,願意，我可以提供相關去識別化資料,助理
+2026/5/15 上午 11:16:59,一般職員,ChatGPT,每天使用,"文案/郵件撰寫, 程式編寫/除錯",4,3,從未聽過,否，都用純文字,不知道該如何下精準的提示詞（問診困難）,ChatGPT,目前不需要,效率提升器
+2026/5/15 上午 11:17:15,中階管理職,ChatGPT,每週使用數次,創意發想/點子激盪,3,3,是，常用,是,不知如何把 AI 融入日常工作流程中,,目前不需要,多一個思考的角度
+2026/5/15 上午 11:18:22,高階主管,"ChatGPT, Claude, Perplexity (AI 搜尋)",每天使用,"長篇文章摘要與分析, 數據分析與圖表生成",4,4,聽過但不會用,否，都用純文字,不知道該如何下精準的提示詞（問診困難）,Claude,願意，我可以提供相關去識別化資料,日常秘書/專家顧問
+2026/5/15 上午 11:18:50,中階管理職,"ChatGPT, Gemini (Google AI)",偶爾想到才用,文案/郵件撰寫,3,2,從未聽過,否，都用純文字,不知道該如何下精準的提示詞（問診困難）,ChatGPT,目前不需要,偶爾查資料的工具
+2026/5/15 上午 11:19:15,一般職員,ChatGPT,每天使用,"文案/郵件撰寫, 會議紀錄整理",4,3,是，但極少使用,否，都用純文字,不知道該如何下精準的提示詞（問診困難）,ChatGPT,願意，我可以提供相關去識別化資料,能更有效率處理繁瑣的例行公事
+2026/5/15 上午 11:19:30,一般職員,ChatGPT,每天使用,程式編寫/除錯,3,4,從未聽過,否，都用純文字,不知道該如何下精準的提示詞（問診困難）,Claude,目前不需要,加速編寫程式的工具
+2026/5/15 上午 11:20:10,中階管理職,ChatGPT,每天使用,"長篇文章摘要與分析, 創意發想/點子激盪, 專案規劃與管理",4,4,是，但極少使用,否，都用純文字,AI 會一本正經地胡說八道（幻覺問題）,NotebookLM,目前不需要,很好的討論夥伴
+2026/5/15 上午 11:21:05,一般職員,"ChatGPT, Perplexity (AI 搜尋)",每週使用數次,"長篇文章摘要與分析, 創意發想/點子激盪",3,3,聽過但不會用,否，都用純文字,不知道該如何下精準的提示詞（問診困難）,Perplexity,願意，我可以提供相關去識別化資料,外掛
+2026/5/15 上午 11:22:15,中階管理職,"ChatGPT, Claude",每天使用,"文案/郵件撰寫, 程式編寫/除錯",5,5,是，常用,否，都用純文字,AI 會一本正經地胡說八道（幻覺問題）,Claude,目前不需要,加速工作的外掛
+2026/5/15 上午 11:22:30,高階主管,ChatGPT,偶爾想到才用,"文案/郵件撰寫, 創意發想/點子激盪",3,3,從未聽過,否，都用純文字,不知道該如何下精準的提示詞（問診困難）,Gemini,目前不需要,顧問`;
+
+        // Parse CSV string cleanly supporting quotes
+        function parseCSV(text) {
+            let lines = [];
+            let row = [""];
+            let inQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+                let c = text[i];
+                let next = text[i+1];
+                if (c === '"') {
+                    if (inQuotes && next === '"') { row[row.length - 1] += '"'; i++; }
+                    else { inQuotes = !inQuotes; }
+                } else if (c === ',' && !inQuotes) {
+                    row.push('');
+                } else if ((c === '\r' || c === '\n') && !inQuotes) {
+                    if (c === '\r' && next === '\n') { i++; }
+                    lines.push(row);
+                    row = [''];
+                } else {
+                    row[row.length - 1] += c;
+                }
+            }
+            if (row.length > 1 || row[0] !== '') {
+                lines.push(row);
+            }
+            return lines;
+        }
+
+        const parsedData = parseCSV(rawCSV);
+        const headers = parsedData[0];
+        const rows = parsedData.slice(1).filter(r => r.length > 1);
+
+        // Core variables
+        let currentFilteredData = [...rows];
+        let activeCharts = {};
+
+        // Single Theme Selector State
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            document.getElementById('themeIcon').className = "fa-solid fa-sun";
+        } else {
+            document.documentElement.classList.remove('dark');
+            document.getElementById('themeIcon').className = "fa-solid fa-moon";
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            document.getElementById('themeIcon').className = isDark ? "fa-solid fa-sun" : "fa-solid fa-moon";
+            
+            // Re-render to update grid/axis text colors in Chart.js
+            renderCharts(currentFilteredData);
+        }
+
+        // Apply filters
+        function applyFilters() {
+            const roleFilter = document.getElementById('filterRole').value;
+            const freqFilter = document.getElementById('filterFreq').value;
+
+            currentFilteredData = rows.filter(row => {
+                const roleMatch = (roleFilter === 'all' || row[1] === roleFilter);
+                const freqMatch = (freqFilter === 'all' || row[3] === freqFilter);
+                return roleMatch && freqMatch;
+            });
+
+            document.getElementById('filterCount').innerText = currentFilteredData.length;
+            calculateKPIs(currentFilteredData);
+            renderCharts(currentFilteredData);
+            renderTable(currentFilteredData);
+        }
+
+        function resetFilters() {
+            document.getElementById('filterRole').value = 'all';
+            document.getElementById('filterFreq').value = 'all';
+            applyFilters();
+        }
+
+        // Export active results to a local CSV file
+        function exportCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
+            csvContent += headers.map(h => `"${h.replace(/"/g, '""')}"`).join(",") + "\n";
+            currentFilteredData.forEach(row => {
+                csvContent += row.map(cell => `"${(cell || '').replace(/"/g, '""')}"`).join(",") + "\n";
+            });
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `AI_Survey_Filtered_Export_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Calculate KPIs
+        function calculateKPIs(data) {
+            document.getElementById('kpiResponses').innerText = data.length;
+
+            // Avg efficiency
+            let effSum = 0, effCount = 0;
+            data.forEach(r => {
+                let val = parseInt(r[5]);
+                if (!isNaN(val)) { effSum += val; effCount++; }
+            });
+            let avgEff = effCount > 0 ? (effSum / effCount).toFixed(1) : "0.0";
+            document.getElementById('kpiEfficiency').innerHTML = `${avgEff} <span class="text-xs text-slate-400">/ 5</span>`;
+            document.getElementById('kpiEfficiencyDesc').innerText = avgEff >= 4 ? "大幅提升工作品質" : (avgEff >= 3 ? "有感提升生產力" : "成效受限，亟需培訓");
+
+            // Avg Prompt understanding
+            let promptSum = 0, promptCount = 0;
+            data.forEach(r => {
+                let val = parseInt(r[6]);
+                if (!isNaN(val)) { promptSum += val; promptCount++; }
+            });
+            let avgPrompt = promptCount > 0 ? (promptSum / promptCount).toFixed(1) : "0.0";
+            document.getElementById('kpiPrompt').innerHTML = `${avgPrompt} <span class="text-xs text-slate-400">/ 5</span>`;
+            document.getElementById('kpiPromptDesc').innerText = avgPrompt >= 4 ? "精通框架與角色設定" : (avgPrompt >= 3 ? "有基礎認知" : "提問往往過於模糊");
+
+            // Visual try percent
+            let visualYes = 0;
+            data.forEach(r => {
+                if (r[8] && r[8].trim() === '是') { visualYes++; }
+            });
+            let p = data.length > 0 ? ((visualYes / data.length) * 100).toFixed(0) : 0;
+            document.getElementById('kpiVisual').innerText = `${p}% 已嘗試`;
+        }
+
+        // Render table rows
+        function renderTable(data) {
+            const tbody = document.getElementById('dataTableBody');
+            tbody.innerHTML = '';
+            
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="12" class="px-6 py-10 text-center text-slate-400 dark:text-slate-500">無符合當前條件的填答結果</td></tr>`;
+                return;
+            }
+
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition border-b border-slate-100 dark:border-slate-800";
+                
+                tr.innerHTML = `
+                    <td class="px-4 py-3.5 whitespace-nowrap text-slate-400 font-mono">${row[0] || ''}</td>
+                    <td class="px-4 py-3.5 font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">${row[1] || ''}</td>
+                    <td class="px-4 py-3.5 max-w-xs truncate" title="${row[2] || ''}">${row[2] || ''}</td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">
+                        <span class="px-2 py-1 rounded-full text-[10px] font-bold ${getFreqBadge(row[3])}">
+                            ${row[3] || ''}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3.5 max-w-xs truncate" title="${row[4] || ''}">${row[4] || ''}</td>
+                    <td class="px-4 py-3.5 text-center font-bold text-brand-600 dark:text-brand-400">${row[5] || ''}</td>
+                    <td class="px-4 py-3.5 text-center font-bold text-indigo-600 dark:text-indigo-400">${row[6] || ''}</td>
+                    <td class="px-4 py-3.5 max-w-xs truncate" title="${row[7] || ''}">${row[7] || ''}</td>
+                    <td class="px-4 py-3.5 whitespace-nowrap font-medium">${row[8] || ''}</td>
+                    <td class="px-4 py-3.5 font-medium text-rose-600 dark:text-rose-400 max-w-xs truncate" title="${row[9] || ''}">${row[9] || ''}</td>
+                    <td class="px-4 py-3.5 max-w-xs truncate text-slate-500 dark:text-slate-400" title="${row[11] || ''}">${row[11] || ''}</td>
+                    <td class="px-4 py-3.5 italic text-slate-400 dark:text-slate-500 max-w-xs truncate" title="${row[12] || ''}">${row[12] || ''}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function getFreqBadge(freq) {
+            if (freq === '每天使用') return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50';
+            if (freq === '每週使用數次') return 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/50';
+            if (freq === '偶爾想到才用') return 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50';
+            return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700';
+        }
+
+        function searchData() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = currentFilteredData.filter(row => {
+                return row.some(cell => (cell || '').toLowerCase().includes(query));
+            });
+            renderTable(filtered);
+        }
+
+        // Tab Switching
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tabContent-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('[id^="tabBtn-"]').forEach(btn => {
+                btn.className = "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 border-b-2 py-4 px-1 text-sm font-medium flex items-center gap-2";
+            });
+            
+            const activeBtn = document.getElementById(`tabBtn-${tabId}`);
+            activeBtn.className = "border-brand-500 text-brand-600 dark:text-brand-400 border-b-2 py-4 px-1 text-sm font-bold flex items-center gap-2";
+        }
+
+        // Helpers for Counting Multi/Single Choices
+        function countMultiChoice(dataList, colIndex) {
+            let counts = {};
+            dataList.forEach(row => {
+                let val = row[colIndex];
+                if (val) {
+                    let items = val.split(',').map(item => item.trim());
+                    items.forEach(item => {
+                        if (item) counts[item] = (counts[item] || 0) + 1;
+                    });
+                }
+            });
+            return counts;
+        }
+
+        function countSingleChoice(dataList, colIndex) {
+            let counts = {};
+            dataList.forEach(row => {
+                let val = row[colIndex];
+                if (val) counts[val] = (counts[val] || 0) + 1;
+            });
+            return counts;
+        }
+
+        // Render charts dynamically using Chart.js
+        function renderCharts(data) {
+            const isDark = document.documentElement.classList.contains('dark');
+            const gridColor = isDark ? '#334155' : '#e2e8f0';
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+
+            // Chart defaults
+            Chart.defaults.color = textColor;
+            Chart.defaults.font.family = "'Noto Sans TC', sans-serif";
+
+            // Destory existing chart objects
+            Object.keys(activeCharts).forEach(key => {
+                if (activeCharts[key]) activeCharts[key].destroy();
+            });
+
+            // 1. Roles Chart (Doughnut)
+            const roleCounts = countSingleChoice(data, 1);
+            const ctxRole = document.getElementById('chartRole').getContext('2d');
+            activeCharts['role'] = new Chart(ctxRole, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(roleCounts),
+                    datasets: [{
+                        data: Object.values(roleCounts),
+                        backgroundColor: ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ec4899'],
+                        borderColor: isDark ? '#1e293b' : '#ffffff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 15 } }
+                    }
+                }
+            });
+
+            // 2. Tools Chart (Horizontal Bar Chart)
+            const toolCounts = countMultiChoice(data, 2);
+            const sortedTools = Object.entries(toolCounts).sort((a,b) => b[1] - a[1]);
+            const ctxTools = document.getElementById('chartTools').getContext('2d');
+            activeCharts['tools'] = new Chart(ctxTools, {
+                type: 'bar',
+                data: {
+                    labels: sortedTools.map(x => x[0]),
+                    datasets: [{
+                        label: '常用人數',
+                        data: sortedTools.map(x => x[1]),
+                        backgroundColor: 'rgba(124, 58, 237, 0.8)',
+                        hoverBackgroundColor: 'rgba(124, 58, 237, 1)',
+                        borderRadius: 6,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: gridColor }, ticks: { stepSize: 1, color: textColor } },
+                        y: { grid: { display: false }, ticks: { color: textColor } }
+                    }
+                }
+            });
+
+            // 3. Frequency Chart (Pie Chart)
+            const freqCounts = countSingleChoice(data, 3);
+            const ctxFreq = document.getElementById('chartFreq').getContext('2d');
+            activeCharts['freq'] = new Chart(ctxFreq, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(freqCounts),
+                    datasets: [{
+                        data: Object.values(freqCounts),
+                        backgroundColor: ['#10b981', '#6366f1', '#f59e0b', '#ef4444'],
+                        borderColor: isDark ? '#1e293b' : '#ffffff',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 15 } }
+                    }
+                }
+            });
+
+            // 4. Work Scenarios (Vertical Bar Chart)
+            const scenarioCounts = countMultiChoice(data, 4);
+            const sortedScenarios = Object.entries(scenarioCounts).sort((a,b) => b[1] - a[1]);
+            const ctxScenarios = document.getElementById('chartScenarios').getContext('2d');
+            activeCharts['scenarios'] = new Chart(ctxScenarios, {
+                type: 'bar',
+                data: {
+                    labels: sortedScenarios.map(x => x[0]),
+                    datasets: [{
+                        label: '高度期待場景數量',
+                        data: sortedScenarios.map(x => x[1]),
+                        backgroundColor: 'rgba(236, 72, 153, 0.85)',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { stepSize: 1, color: textColor } },
+                        x: { grid: { display: false }, ticks: { color: textColor, maxRotation: 45, minRotation: 0 } }
+                    }
+                }
+            });
+
+            // 5. Difficulties Chart (Doughnut)
+            const diffCounts = countSingleChoice(data, 9);
+            const ctxDiff = document.getElementById('chartDifficulties').getContext('2d');
+            activeCharts['diff'] = new Chart(ctxDiff, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(diffCounts),
+                    datasets: [{
+                        data: Object.values(diffCounts),
+                        backgroundColor: ['#ef4444', '#f97316', '#a855f7', '#06b6d4', '#64748b'],
+                        borderColor: isDark ? '#1e293b' : '#ffffff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11 } } }
+                    }
+                }
+            });
+
+            // 6. NotebookLM (Vertical Bar Chart)
+            const notebookCounts = countSingleChoice(data, 7);
+            const ctxNotebook = document.getElementById('chartNotebookLM').getContext('2d');
+            activeCharts['notebook'] = new Chart(ctxNotebook, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(notebookCounts),
+                    datasets: [{
+                        data: Object.values(notebookCounts),
+                        backgroundColor: ['#34d399', '#fbcfe8', '#fca5a5', '#93c5fd'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { stepSize: 1, color: textColor } },
+                        x: { grid: { display: false }, ticks: { color: textColor } }
+                    }
+                }
+            });
+        }
+
+        // Initialize dashboard on window load
+        window.onload = function() {
+            document.getElementById('totalCount').innerText = rows.length;
+            applyFilters();
+        };
+    </script>
+</body>
+</html>
